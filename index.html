@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>HeartCraft‑Lite — Shareable Surprise</title>
+
+  <!-- NOTE: Many apps won’t generate link previews from URL hashes (#s=...).
+       These are placeholders for later if you move data to query/path/server. -->
+  <meta property="og:title" content="You have a surprise waiting" />
+  <meta property="og:description" content="Tap to open your interactive surprise." />
+  <meta property="og:image" content="https://placehold.co/1200x630/png" />
+
+  <style>
+    :root{
+      --bg:#0b0f19;--surface:#111827;--text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.66);--muted2:rgba(255,255,255,.46);
+      --border:rgba(255,255,255,.10);--border2:rgba(255,255,255,.08);
+      --shadow:0 18px 60px rgba(0,0,0,.45);
+      --r:16px;--rs:12px;--pad:16px;--gap:12px;--max:420px;
+      --primary:#FF3B7A;
+      --safeTop:env(safe-area-inset-top, 0px);
+      --safeBottom:env(safe-area-inset-bottom, 0px);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background:
+        radial-gradient(1200px 500px at 20% -10%, rgba(255, 59, 122, 0.20), transparent 60%),
+        radial-gradient(900px 500px at 110% 10%, rgba(34, 197, 94, 0.12), transparent 60%),
+        radial-gradient(900px 500px at 50% 110%, rgba(59, 130, 246, 0.10), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      padding-top:calc(var(--safeTop) + 14px);
+      padding-bottom:calc(var(--safeBottom) + 18px);
+    }
+    .app{width:min(var(--max),calc(100% - 28px));margin:0 auto;display:grid;gap:14px}
+    .header{display:grid;gap:6px;padding:12px 2px 2px}
+    .titleRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .brand{display:flex;flex-direction:column;gap:2px}
+    .brand h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.2px;line-height:1.15}
+    .brand p{margin:0;font-size:13px;color:var(--muted);line-height:1.3}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--border);font-size:12px;color:rgba(255,255,255,.86);user-select:none}
+    .dot{width:10px;height:10px;border-radius:999px;background:var(--primary);box-shadow:0 0 0 4px rgba(255,59,122,.16)}
+    .layoutTwo{display:grid;gap:14px;align-items:start}
+    .card{background:rgba(17,24,39,.86);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+    .cardHeader{padding:14px var(--pad) 10px;border-bottom:1px solid var(--border2);display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+    .cardHeader h2{margin:0;font-size:15px;font-weight:800}
+    .cardHeader .subtle{font-size:12px;color:var(--muted2)}
+    .cardBody{padding:var(--pad);display:grid;gap:var(--gap)}
+    .instructions{padding:12px 14px;border-radius:var(--rs);background:rgba(255,255,255,.05);border:1px solid var(--border2);color:var(--muted);font-size:13px;line-height:1.35}
+    .field{display:grid;gap:7px}
+    label{font-size:12px;color:rgba(255,255,255,.74);letter-spacing:.2px}
+    input[type="text"],textarea{
+      width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06);color:var(--text);padding:12px;font-size:15px;outline:none;
+      transition:border-color 160ms ease, background 160ms ease;
+    }
+    textarea{min-height:104px;resize:vertical;line-height:1.35}
+    input[type="text"]:focus,textarea:focus{
+      border-color:color-mix(in srgb, var(--primary) 65%, white 10%);
+      background:rgba(255,255,255,.07);
+    }
+    input[type="file"]{width:100%;padding:10px 0;color:rgba(255,255,255,.76)}
+    .row{display:flex;gap:10px;align-items:center}
+    .row>*{flex:1}
+    .smallHint{margin-top:-2px;font-size:12px;color:var(--muted2);line-height:1.25}
+    .segmented{
+      display:grid;grid-template-columns:1fr 1fr;padding:6px;gap:6px;
+      border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--border);
+    }
+    .segmented button{
+      height:42px;border-radius:12px;border:1px solid transparent;background:transparent;
+      color:rgba(255,255,255,.78);font-weight:800;font-size:13px;letter-spacing:.2px;cursor:pointer;
+      transition:transform 120ms ease, background 160ms ease, border-color 160ms ease;
+    }
+    .segmented button:active{transform:scale(.99)}
+    .segmented button[data-selected="true"]{
+      background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.10);
+      color:rgba(255,255,255,.92);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+    }
+    .themeRow{display:flex;align-items:center;gap:10px}
+    .themeRow input[type="color"]{width:56px;height:44px;padding:0;border:none;background:transparent}
+    .presetChips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;border-radius:999px;
+      border:1px solid var(--border);background:rgba(255,255,255,.05);
+      color:rgba(255,255,255,.80);font-size:12px;padding:8px 10px;cursor:pointer;user-select:none;
+      transition:transform 120ms ease, background 160ms ease, border-color 160ms ease;
+    }
+    .chip:active{transform:scale(.99)}
+    .chipSwatch{width:12px;height:12px;border-radius:999px;box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+    .actions{display:grid;gap:10px}
+    .button{
+      height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+      font-weight:900;font-size:14px;letter-spacing:.2px;cursor:pointer;user-select:none;
+      transition:transform 120ms ease, background 160ms ease, border-color 160ms ease, opacity 160ms ease;
+      display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;
+    }
+    .button:active{transform:scale(.99)}
+    .button[disabled]{opacity:.5;cursor:not-allowed}
+    .buttonPrimary{
+      background:color-mix(in srgb, var(--primary) 92%, black 8%);
+      border-color:color-mix(in srgb, var(--primary) 55%, white 8%);
+      color:#0b0f19;
+    }
+    .buttonSecondary{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.90)}
+    .linkBar{display:grid;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border)}
+    .linkBox{
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+      font-size:12px;line-height:1.35;word-break:break-all;padding:12px;border-radius:12px;
+      background:rgba(0,0,0,.25);border:1px solid var(--border2);color:rgba(255,255,255,.86);
+    }
+    .linkButtons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .toast{
+      position:fixed;left:50%;bottom:calc(var(--safeBottom) + 16px);transform:translateX(-50%);
+      width:min(var(--max),calc(100% - 28px));padding:12px 14px;border-radius:14px;
+      background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.12);
+      color:rgba(255,255,255,.92);font-size:13px;opacity:0;pointer-events:none;
+      transition:opacity 180ms ease, transform 180ms ease;z-index:1000;box-shadow:0 20px 70px rgba(0,0,0,.55);
+    }
+    .toast[data-show="true"]{opacity:1;transform:translateX(-50%) translateY(-4px)}
+    .alert{padding:12px 14px;border-radius:14px;border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.12);color:rgba(255,255,255,.90);font-size:13px;line-height:1.35}
+    .stage{
+      position:relative;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+      border:1px solid var(--border);overflow:hidden;min-height:320px;padding:14px;
+    }
+    .stageHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .stageTitle{display:grid;gap:2px;min-width:0}
+    .stageTitle h3{margin:0;font-size:16px;font-weight:900;line-height:1.1;letter-spacing:.2px}
+    .stageTitle p{margin:0;font-size:12px;color:var(--muted);line-height:1.25}
+    .avatar{width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);overflow:hidden;flex:0 0 auto;display:grid;place-items:center}
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+    .avatar .fallback{font-size:14px;color:rgba(255,255,255,.72);font-weight:900;letter-spacing:.5px}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:rgba(255,255,255,.82);font-size:12px;user-select:none;flex:0 0 auto;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .badgeSwatch{width:10px;height:10px;border-radius:999px;background:var(--primary);box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+    .contentArea{position:relative;min-height:250px;border-radius:14px;background:rgba(0,0,0,.14);border:1px solid var(--border2);overflow:hidden}
+    .centerStack{height:100%;min-height:250px;display:grid;align-content:center;justify-items:center;gap:12px;padding:16px;text-align:center}
+    .bigText{font-size:22px;font-weight:950;letter-spacing:.2px;margin:0;line-height:1.1}
+    .mutedText{color:var(--muted);font-size:13px;margin:0}
+    .letter{
+      width:min(340px,100%);border-radius:16px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(17,24,39,.88);box-shadow:0 16px 55px rgba(0,0,0,.42);
+      padding:14px;text-align:left;display:grid;gap:10px;transform:translateY(6px);opacity:0;
+      transition:opacity 260ms ease, transform 260ms ease;
+    }
+    .letter[data-show="true"]{opacity:1;transform:translateY(0)}
+    .letterHeader{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+    .letterHeader strong{font-size:13px;color:rgba(255,255,255,.90)}
+    .letterHeader span{font-size:12px;color:var(--muted2)}
+    .letter p{margin:0;font-size:14px;color:rgba(255,255,255,.88);line-height:1.4;white-space:pre-wrap;word-break:break-word}
+
+    /* Confetti */
+    .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 180ms ease}
+    .confetti[data-on="true"]{opacity:1}
+    .confettiPiece{
+      position:absolute;top:-12px;width:10px;height:14px;border-radius:3px;background:var(--primary);opacity:.9;
+      animation:confettiFall linear forwards;will-change:transform,opacity;
+    }
+    @keyframes confettiFall{
+      0%{transform:translateY(-20px) rotate(0deg);opacity:0}
+      10%{opacity:.95}
+      100%{transform:translateY(360px) rotate(520deg);opacity:0}
+    }
+
+    /* Birthday */
+    .bdayGrid{height:100%;min-height:250px;display:grid;grid-template-rows:auto 1fr auto;padding:14px;gap:10px}
+    .bdayTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .bdayTop .hint{font-size:12px;color:var(--muted);line-height:1.2}
+    .bdayInteractiveRow{display:grid;gap:10px;align-content:start}
+    .balloonRow{display:flex;gap:10px;justify-content:center;align-items:flex-end;flex-wrap:wrap;padding-top:10px}
+    .balloon{
+      width:44px;height:60px;border-radius:999px;background:color-mix(in srgb, var(--primary) 70%, #fff 10%);
+      position:relative;cursor:pointer;border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.25);
+      transition:transform 120ms ease, opacity 140ms ease;user-select:none;touch-action:manipulation;
+    }
+    .balloon::after{
+      content:"";position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:10px;height:12px;border-radius:0 0 12px 12px;
+      background:color-mix(in srgb, var(--primary) 55%, #000 10%);border:1px solid rgba(255,255,255,.12);
+    }
+    .balloon::before{content:"";position:absolute;top:10px;left:12px;width:10px;height:18px;border-radius:999px;background:rgba(255,255,255,.20)}
+    .balloonLine{position:absolute;bottom:-44px;left:50%;width:1px;height:44px;background:rgba(255,255,255,.18);transform:translateX(-50%)}
+    .balloon[data-popped="true"]{transform:scale(.2);opacity:0;pointer-events:none}
+    .candlesRow{display:flex;gap:12px;justify-content:center;align-items:flex-end;padding-top:4px}
+    .candle{width:16px;height:44px;border-radius:8px;background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.18);position:relative;cursor:pointer;touch-action:manipulation}
+    .candleStripe{position:absolute;inset:0;border-radius:8px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0px,rgba(255,255,255,.18) 6px,rgba(0,0,0,.08) 6px,rgba(0,0,0,.08) 12px);opacity:.7;mix-blend-mode:overlay}
+    .flame{
+      position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:16px;height:18px;
+      background:radial-gradient(circle at 40% 35%, #fff7, transparent 55%),
+               radial-gradient(circle at 50% 60%, #fcd34d, #f97316 60%, rgba(239,68,68,0) 72%);
+      border-radius:999px;filter:drop-shadow(0 0 10px rgba(255,200,80,.38));
+      animation:flameFlicker 700ms infinite alternate ease-in-out;opacity:1;transition:opacity 180ms ease, transform 180ms ease;
+    }
+    @keyframes flameFlicker{from{transform:translateX(-50%) rotate(-3deg) scale(.98)}to{transform:translateX(-50%) rotate(3deg) scale(1.04)}}
+    .candle[data-off="true"] .flame{opacity:0;transform:translateX(-50%) translateY(6px) scale(.6);animation:none}
+    .progressRow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--border2);color:rgba(255,255,255,.80);font-size:12px}
+    .meter{height:8px;flex:1;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;border:1px solid var(--border2)}
+    .meterFill{height:100%;width:0%;background:linear-gradient(90deg,var(--primary),color-mix(in srgb, var(--primary) 40%, #22C55E 60%));border-radius:999px;transition:width 240ms ease}
+
+    /* Proposal */
+    .propWrap{height:100%;min-height:250px;padding:14px;display:grid;grid-template-rows:auto 1fr auto;gap:10px}
+    .propQuestion{margin:0;font-size:18px;font-weight:950;letter-spacing:.2px;line-height:1.15;text-align:center;padding:8px 6px 0}
+    .propHint{margin:0;text-align:center;font-size:12px;color:var(--muted);line-height:1.25}
+    .buttonArena{position:relative;border-radius:14px;background:rgba(0,0,0,.16);border:1px solid var(--border2);overflow:hidden;min-height:150px;display:grid;place-items:center;padding:10px}
+    .arenaInner{width:100%;height:100%;min-height:150px;position:relative}
+    .choiceButton{
+      position:absolute;min-width:132px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+      font-weight:950;font-size:14px;letter-spacing:.2px;cursor:pointer;user-select:none;touch-action:manipulation;
+      display:inline-flex;align-items:center;justify-content:center;transition:transform 120ms ease, opacity 160ms ease;
+      padding:0 14px;
+    }
+    .choiceButton:active{transform:scale(.99)}
+    .yesButton{background:color-mix(in srgb, #22C55E 84%, #000 16%);border-color:rgba(34,197,94,.45);color:#07130b;left:14px;bottom:14px}
+    .noButton{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.88);right:14px;top:14px}
+    .choiceButton[disabled]{opacity:.55;cursor:not-allowed}
+    .successBanner{padding:10px 12px;border-radius:14px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.26);color:rgba(255,255,255,.90);font-size:13px;text-align:center;line-height:1.25}
+    .footerRow{display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--muted2);font-size:12px;padding:8px 4px 2px}
+    .footerRow a{color:rgba(255,255,255,.76);text-decoration:none;border-bottom:1px dashed rgba(255,255,255,.22)}
+    @media (min-width:860px){
+      .app{width:min(860px,calc(100% - 40px))}
+      .layoutTwo{grid-template-columns:1fr 1fr}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="titleRow">
+        <div class="brand">
+          <h1>HeartCraft‑Lite</h1>
+          <p>Create an interactive surprise link that opens in any browser.</p>
+        </div>
+        <div class="pill" id="modePill" aria-live="polite"><span class="dot" id="modeDot"></span><span id="modeText">Creator mode</span></div>
+      </div>
+    </header>
+
+    <div class="layoutTwo">
+      <section class="card" id="creatorCard">
+        <div class="cardHeader"><h2>Creator</h2><div class="subtle">Build → Publish → Share</div></div>
+        <div class="cardBody">
+          <div class="instructions">
+            Pick a template, add names + a message, optionally add a photo, then tap <strong>Publish link</strong>.
+            Your surprise is stored in the URL hash (<span style="color:rgba(255,255,255,.85)">#s=...</span>).
+          </div>
+
+          <div class="field">
+            <label>Template</label>
+            <div class="segmented" role="tablist" aria-label="Template selection">
+              <button type="button" id="templateBirthday" role="tab" aria-selected="true" data-selected="true">Birthday</button>
+              <button type="button" id="templateProposal" role="tab" aria-selected="false" data-selected="false">Proposal</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="toNameInput">To Name</label>
+              <input id="toNameInput" type="text" placeholder="e.g., Ayesha" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="fromNameInput">From Name</label>
+              <input id="fromNameInput" type="text" placeholder="e.g., Rahul" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="messageInput">Message</label>
+            <textarea id="messageInput" placeholder="Write something heartfelt..." maxlength="900"></textarea>
+            <div class="smallHint">Tip: add one specific memory to make it feel personal.</div>
+          </div>
+
+          <div class="field">
+            <label for="photoInput">Optional Photo</label>
+            <input id="photoInput" type="file" accept="image/*" />
+            <div class="smallHint">Photos are embedded in the link. Use a small image for shorter links.</div>
+          </div>
+
+          <div class="field">
+            <label>Theme Color</label>
+            <div class="themeRow">
+              <input id="themeColorInput" type="color" value="#FF3B7A" aria-label="Theme color picker" />
+              <input id="themeColorText" type="text" value="#FF3B7A" aria-label="Theme color hex" maxlength="9" />
+            </div>
+            <div class="presetChips" id="presetChips">
+              <div class="chip" data-color="#FF3B7A" role="button" tabindex="0"><span class="chipSwatch" style="background:#FF3B7A"></span>Pink</div>
+              <div class="chip" data-color="#7C3AED" role="button" tabindex="0"><span class="chipSwatch" style="background:#7C3AED"></span>Purple</div>
+              <div class="chip" data-color="#22C55E" role="button" tabindex="0"><span class="chipSwatch" style="background:#22C55E"></span>Green</div>
+              <div class="chip" data-color="#38BDF8" role="button" tabindex="0"><span class="chipSwatch" style="background:#38BDF8"></span>Sky</div>
+              <div class="chip" data-color="#F59E0B" role="button" tabindex="0"><span class="chipSwatch" style="background:#F59E0B"></span>Amber</div>
+            </div>
+            <div class="smallHint" id="contrastHint"></div>
+          </div>
+
+          <div class="actions">
+            <button class="button buttonPrimary" id="publishButton" type="button">Publish link</button>
+
+            <div class="linkBar" id="linkBar" hidden>
+              <div class="linkBox" id="linkBox"></div>
+              <div class="linkButtons">
+                <button class="button buttonSecondary" id="copyLinkButton" type="button">Copy link</button>
+                <button class="button buttonSecondary" id="openPreviewButton" type="button">Open preview</button>
+              </div>
+            </div>
+
+            <div class="alert" id="creatorError" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="previewCard">
+        <div class="cardHeader"><h2 id="rightPanelTitle">Live preview</h2><div class="subtle" id="rightPanelSubtle">Looks like the recipient will see</div></div>
+        <div class="cardBody">
+          <div class="stage">
+            <div class="stageHeader">
+              <div class="stageTitle">
+                <h3 id="stageHeading">Preview</h3>
+                <p id="stageSubheading">Fill the form to see the surprise update instantly.</p>
+              </div>
+              <div class="badge"><span class="badgeSwatch" id="badgeSwatch"></span><span id="badgeText">Birthday</span></div>
+            </div>
+
+            <div class="contentArea" id="contentArea">
+              <div class="confetti" id="confettiLayer" aria-hidden="true"></div>
+              <div id="templateMount" style="height:100%"></div>
+            </div>
+          </div>
+
+          <div class="footerRow">
+            <span id="footerModeHint">Tip: Publish to generate a shareable link.</span>
+            <a href="#" id="clearHashLink">Reset</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const dom = {
+        modeDot: document.getElementById("modeDot"),
+        modeText: document.getElementById("modeText"),
+        creatorCard: document.getElementById("creatorCard"),
+        templateBirthday: document.getElementById("templateBirthday"),
+        templateProposal: document.getElementById("templateProposal"),
+        toNameInput: document.getElementById("toNameInput"),
+        fromNameInput: document.getElementById("fromNameInput"),
+        messageInput: document.getElementById("messageInput"),
+        photoInput: document.getElementById("photoInput"),
+        themeColorInput: document.getElementById("themeColorInput"),
+        themeColorText: document.getElementById("themeColorText"),
+        presetChips: document.getElementById("presetChips"),
+        contrastHint: document.getElementById("contrastHint"),
+        publishButton: document.getElementById("publishButton"),
+        linkBar: document.getElementById("linkBar"),
+        linkBox: document.getElementById("linkBox"),
+        copyLinkButton: document.getElementById("copyLinkButton"),
+        openPreviewButton: document.getElementById("openPreviewButton"),
+        creatorError: document.getElementById("creatorError"),
+        rightPanelTitle: document.getElementById("rightPanelTitle"),
+        rightPanelSubtle: document.getElementById("rightPanelSubtle"),
+        stageHeading: document.getElementById("stageHeading"),
+        stageSubheading: document.getElementById("stageSubheading"),
+        badgeSwatch: document.getElementById("badgeSwatch"),
+        badgeText: document.getElementById("badgeText"),
+        contentArea: document.getElementById("contentArea"),
+        templateMount: document.getElementById("templateMount"),
+        confettiLayer: document.getElementById("confettiLayer"),
+        footerModeHint: document.getElementById("footerModeHint"),
+        clearHashLink: document.getElementById("clearHashLink"),
+        toast: document.getElementById("toast"),
+      };
+
+      const state = {
+        mode: "creator",
+        creator: { template: "bday", to: "", from: "", msg: "", theme: "#FF3B7A", photo: null },
+        toastTimer: null,
+        confettiTimer: null,
+        proposalNoCooldownUntil: 0,
+      };
+
+      const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+      function safeInitials(name) {
+        const clean = (name || "").trim();
+        if (!clean) return "♡";
+        const parts = clean.split(/\s+/).slice(0, 2);
+        return parts.map(p => (p[0] || "").toUpperCase()).join("");
+      }
+
+      function isHexColor(v) { return /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test((v || "").trim()); }
+      function normalizeHex(v) {
+        const s = (v || "").trim();
+        if (!isHexColor(s)) return null;
+        if (s.length === 4) return ("#" + s[1]+s[1] + s[2]+s[2] + s[3]+s[3]).toUpperCase();
+        return s.toUpperCase();
+      }
+
+      function relativeLuminance(hex) {
+        const c = normalizeHex(hex) || "#000000";
+        const r = parseInt(c.slice(1,3),16)/255, g = parseInt(c.slice(3,5),16)/255, b = parseInt(c.slice(5,7),16)/255;
+        const toLin = x => (x <= 0.03928 ? x/12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+        return 0.2126*toLin(r) + 0.7152*toLin(g) + 0.0722*toLin(b);
+      }
+
+      function updateContrastHint(hex){
+        const L = relativeLuminance(hex);
+        dom.contrastHint.textContent = "Contrast hint: " + (L > 0.55 ? "dark text works best." : "light text works best.");
+      }
+
+      function setPrimaryColor(hex) {
+        const normalized = normalizeHex(hex) || "#FF3B7A";
+        state.creator.theme = normalized;
+        document.documentElement.style.setProperty("--primary", normalized);
+        dom.badgeSwatch.style.background = normalized;
+        dom.modeDot.style.background = normalized;
+        dom.themeColorInput.value = normalized;
+        dom.themeColorText.value = normalized;
+        updateContrastHint(normalized);
+      }
+
+      function showToast(msg){
+        dom.toast.textContent = msg;
+        dom.toast.dataset.show = "true";
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => dom.toast.dataset.show = "false", 2000);
+      }
+      function showCreatorError(msg){
+        dom.creatorError.hidden = !msg;
+        dom.creatorError.textContent = msg || "";
+      }
+
+      function base64UrlEncode(bytes){
+        let bin = "";
+        for (let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+      }
+      function base64UrlDecodeToBytes(b64url){
+        const b64 = (b64url||"").replace(/-/g,"+").replace(/_/g,"/");
+        const padded = b64 + "===".slice((b64.length + 3) % 4);
+        const bin = atob(padded);
+        const bytes = new Uint8Array(bin.length);
+        for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+      function encodePayload(payload){
+        const json = JSON.stringify(payload);
+        return base64UrlEncode(new TextEncoder().encode(json));
+      }
+      function decodePayload(encoded){
+        const json = new TextDecoder().decode(base64UrlDecodeToBytes(encoded));
+        return JSON.parse(json);
+      }
+
+      function buildPayload(){
+        return {
+          v: 1,
+          t: state.creator.template,
+          to: (state.creator.to||"").trim(),
+          from: (state.creator.from||"").trim(),
+          msg: (state.creator.msg||"").trim(),
+          theme: (state.creator.theme||"#FF3B7A").trim(),
+          photo: state.creator.photo || undefined
+        };
+      }
+      function validatePayload(p){
+        if (!p || typeof p !== "object") return "Unsupported or incomplete surprise.";
+        if (p.v !== 1) return "Unsupported surprise version.";
+        if (p.t !== "bday" && p.t !== "prop") return "Unknown template.";
+        if (!p.to || !p.from || !p.msg || !p.theme) return "Unsupported or incomplete surprise.";
+        if (!isHexColor(p.theme)) return "Invalid theme color.";
+        if (p.photo && (typeof p.photo !== "string" || !p.photo.startsWith("data:image/"))) return "Invalid photo data.";
+        return null;
+      }
+
+      function getHashS(){
+        const hash = (location.hash || "").replace(/^#/, "");
+        if (!hash) return null;
+        for (const part of hash.split("&")){
+          const [k,v] = part.split("=");
+          if (k === "s") return v || "";
+        }
+        return null;
+      }
+      function clearHash(){
+        history.replaceState(null, "", location.pathname + location.search);
+        onRouteChanged();
+      }
+
+      async function copyToClipboard(text){
+        if (navigator.clipboard && navigator.clipboard.writeText){
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+        const t = document.createElement("textarea");
+        t.value = text; t.setAttribute("readonly","true");
+        t.style.position="fixed"; t.style.left="-9999px"; t.style.top="0";
+        document.body.appendChild(t);
+        t.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(t);
+        return ok;
+      }
+
+      function clearMount(){
+        dom.templateMount.innerHTML = "";
+        dom.confettiLayer.innerHTML = "";
+        dom.confettiLayer.dataset.on = "false";
+      }
+
+      function startConfettiBurst(durationMs){
+        clearTimeout(state.confettiTimer);
+        dom.confettiLayer.innerHTML = "";
+        dom.confettiLayer.dataset.on = "true";
+        const pieceCount = 26;
+        const maxWidth = dom.contentArea.clientWidth || 360;
+        const colors = [state.creator.theme, "#22C55E", "#38BDF8", "#F59E0B", "#7C3AED", "#F472B6", "#FFFFFF"];
+        for (let i=0;i<pieceCount;i++){
+          const p = document.createElement("div");
+          p.className = "confettiPiece";
+          p.style.left = (Math.random()*(maxWidth-10)) + "px";
+          p.style.animationDuration = (850 + Math.random()*650) + "ms";
+          p.style.animationDelay = (Math.random()*120) + "ms";
+          p.style.width = (7 + Math.random()*8) + "px";
+          p.style.height = (10 + Math.random()*10) + "px";
+          p.style.background = colors[Math.floor(Math.random()*colors.length)];
+          dom.confettiLayer.appendChild(p);
+        }
+        state.confettiTimer = setTimeout(()=> dom.confettiLayer.dataset.on="false", durationMs || 1200);
+      }
+
+      function renderSharedHeader(payload, title){
+        dom.stageHeading.textContent = title || "Surprise";
+        dom.stageSubheading.textContent = `To ${payload.to} • From ${payload.from}`;
+
+        const header = dom.contentArea.parentElement.querySelector(".stageHeader");
+        const old = header.querySelector(".avatar");
+        if (old) old.remove();
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        if (payload.photo){
+          const img = document.createElement("img");
+          img.alt = "Photo";
+          img.src = payload.photo;
+          avatar.appendChild(img);
+        } else {
+          const f = document.createElement("div");
+          f.className = "fallback";
+          f.textContent = safeInitials(payload.to);
+          avatar.appendChild(f);
+        }
+        header.appendChild(avatar);
+      }
+
+      function renderLetter(payload, show){
+        const letter = document.createElement("div");
+        letter.className = "letter";
+        letter.dataset.show = String(!!show);
+
+        const head = document.createElement("div");
+        head.className = "letterHeader";
+        const left = document.createElement("strong"); left.textContent = `To ${payload.to}`;
+        const right = document.createElement("span"); right.textContent = `From ${payload.from}`;
+        head.appendChild(left); head.appendChild(right);
+
+        const body = document.createElement("p"); body.textContent = payload.msg;
+
+        letter.appendChild(head); letter.appendChild(body);
+        return letter;
+      }
+
+      function renderBirthday(payload, {autoConfetti} = {}){
+        const root = document.createElement("div");
+        root.className = "bdayGrid";
+
+        const top = document.createElement("div");
+        top.className = "bdayTop";
+
+        const title = document.createElement("div");
+        title.style.display="grid"; title.style.gap="2px";
+        const h = document.createElement("div");
+        h.style.fontWeight="950"; h.style.fontSize="14px"; h.style.letterSpacing=".2px";
+        h.textContent = `Happy Birthday, ${payload.to}!`;
+        const hint = document.createElement("div");
+        hint.className = "hint";
+        hint.textContent = "Pop balloons + blow out candles to unlock the letter.";
+        title.appendChild(h); title.appendChild(hint);
+
+        const stat = document.createElement("div");
+        stat.style.fontSize="12px"; stat.style.color="rgba(255,255,255,.72)"; stat.style.whiteSpace="nowrap";
+        stat.textContent = "🎈 + 🕯️";
+
+        top.appendChild(title); top.appendChild(stat);
+
+        const middle = document.createElement("div");
+        middle.className = "bdayInteractiveRow";
+
+        const progress = document.createElement("div");
+        progress.className = "progressRow";
+        const leftText = document.createElement("div"); leftText.textContent="Unlock progress";
+        const meter = document.createElement("div"); meter.className="meter";
+        const fill = document.createElement("div"); fill.className="meterFill";
+        meter.appendChild(fill);
+        const rightText = document.createElement("div"); rightText.style.whiteSpace="nowrap"; rightText.textContent="0%";
+        progress.appendChild(leftText); progress.appendChild(meter); progress.appendChild(rightText);
+
+        const balloonRow = document.createElement("div");
+        balloonRow.className = "balloonRow";
+        const balloonCount = 6;
+        let popped = 0;
+
+        function popBalloon(b){
+          if (b.dataset.popped === "true") return;
+          b.dataset.popped = "true";
+          popped += 1;
+          startConfettiBurst(650);
+          updateProgress();
+        }
+
+        for (let i=0;i<balloonCount;i++){
+          const b = document.createElement("div");
+          b.className="balloon"; b.dataset.popped="false";
+          b.setAttribute("role","button"); b.setAttribute("tabindex","0");
+          const line = document.createElement("div"); line.className="balloonLine"; b.appendChild(line);
+          b.addEventListener("click", ()=>popBalloon(b));
+          b.addEventListener("keydown", (e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); popBalloon(b);} });
+          balloonRow.appendChild(b);
+        }
+
+        const candlesRow = document.createElement("div");
+        candlesRow.className = "candlesRow";
+        const candleCount = 4;
+        let off = 0;
+
+        function blowOut(c){
+          if (c.dataset.off === "true") return;
+          c.dataset.off = "true";
+          off += 1;
+          updateProgress();
+        }
+
+        for (let i=0;i<candleCount;i++){
+          const c = document.createElement("div");
+          c.className="candle"; c.dataset.off="false";
+          c.setAttribute("role","button"); c.setAttribute("tabindex","0");
+          const flame = document.createElement("div"); flame.className="flame";
+          const stripe = document.createElement("div"); stripe.className="candleStripe";
+          c.appendChild(flame); c.appendChild(stripe);
+          c.addEventListener("click", ()=>blowOut(c));
+          c.addEventListener("keydown", (e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); blowOut(c);} });
+          candlesRow.appendChild(c);
+        }
+
+        const bottom = document.createElement("div");
+        bottom.style.display="grid"; bottom.style.placeItems="center"; bottom.style.paddingTop="4px";
+        const letter = renderLetter(payload, false);
+        bottom.appendChild(letter);
+
+        let unlocked = false;
+        function updateProgress(){
+          const balloonPart = popped / balloonCount;
+          const candlePart = off / candleCount;
+          const composite = 0.55*balloonPart + 0.45*candlePart;
+          const percent = Math.round(composite * 100);
+          fill.style.width = clamp(percent, 0, 100) + "%";
+          rightText.textContent = percent + "%";
+          const balloonsOk = popped >= Math.max(3, Math.ceil(balloonCount*0.6));
+          const candlesOk = off === candleCount;
+          if (!unlocked && balloonsOk && candlesOk){
+            unlocked = true;
+            letter.dataset.show = "true";
+            startConfettiBurst(1400);
+          }
+        }
+
+        middle.appendChild(progress);
+        middle.appendChild(balloonRow);
+        middle.appendChild(candlesRow);
+
+        root.appendChild(top);
+        root.appendChild(middle);
+        root.appendChild(bottom);
+
+        if (autoConfetti) startConfettiBurst(900);
+        return root;
+      }
+
+      function renderProposal(payload){
+        const wrap = document.createElement("div");
+        wrap.className = "propWrap";
+
+        const question = document.createElement("p");
+        question.className = "propQuestion";
+        question.textContent = `${payload.from} has a question for ${payload.to}:`;
+
+        const hint = document.createElement("p");
+        hint.className = "propHint";
+        hint.textContent = "Tap YES… if you can. (The NO button dodges taps.)";
+
+        const arena = document.createElement("div");
+        arena.className = "buttonArena";
+        const inner = document.createElement("div");
+        inner.className = "arenaInner";
+
+        const yes = document.createElement("button");
+        yes.className = "choiceButton yesButton";
+        yes.type = "button";
+        yes.textContent = "YES";
+
+        const no = document.createElement("button");
+        no.className = "choiceButton noButton";
+        no.type = "button";
+        no.textContent = "NO";
+
+        const banner = document.createElement("div");
+        banner.className = "successBanner";
+        banner.hidden = true;
+        banner.textContent = "Locked in. Now read the message ↓";
+
+        const letter = renderLetter(payload, false);
+
+        function reveal(){
+          banner.hidden = false;
+          letter.dataset.show = "true";
+          yes.disabled = true;
+          no.disabled = true;
+          startConfettiBurst(1400);
+        }
+
+        function moveNo(){
+          const now = Date.now();
+          if (now < state.proposalNoCooldownUntil) return;
+          state.proposalNoCooldownUntil = now + 220;
+
+          const bounds = inner.getBoundingClientRect();
+          const btn = no.getBoundingClientRect();
+          const margin = 10;
+          const maxLeft = Math.max(margin, bounds.width - btn.width - margin);
+          const maxTop  = Math.max(margin, bounds.height - btn.height - margin);
+          const newLeft = clamp(Math.random() * maxLeft, margin, maxLeft);
+          const newTop  = clamp(Math.random() * maxTop, margin, maxTop);
+
+          no.style.left = newLeft + "px";
+          no.style.top  = newTop + "px";
+          no.style.right = "auto";
+          no.style.bottom = "auto";
+        }
+
+        yes.addEventListener("click", reveal);
+        no.addEventListener("pointerdown", (e)=>{ e.preventDefault(); moveNo(); });
+        no.addEventListener("mouseover", moveNo);
+
+        inner.appendChild(yes);
+        inner.appendChild(no);
+        arena.appendChild(inner);
+
+        const bottom = document.createElement("div");
+        bottom.style.display="grid"; bottom.style.gap="10px"; bottom.style.placeItems="center"; bottom.style.paddingBottom="4px";
+        bottom.appendChild(banner);
+        bottom.appendChild(letter);
+
+        wrap.appendChild(question);
+        wrap.appendChild(hint);
+        wrap.appendChild(arena);
+        wrap.appendChild(bottom);
+        return wrap;
+      }
+
+      function renderError(msg){
+        const root = document.createElement("div");
+        root.className = "centerStack";
+        const h = document.createElement("p"); h.className="bigText"; h.textContent="Oops";
+        const p = document.createElement("p"); p.className="mutedText"; p.textContent = msg || "This surprise link looks malformed.";
+        const b = document.createElement("button"); b.className="button buttonPrimary"; b.type="button"; b.textContent="Back to Creator";
+        b.addEventListener("click", clearHash);
+        root.appendChild(h); root.appendChild(p); root.appendChild(b);
+        return root;
+      }
+
+      function renderRecipient(payload){
+        clearMount();
+        setPrimaryColor(payload.theme);
+        dom.badgeText.textContent = payload.t === "bday" ? "Birthday" : "Proposal";
+        renderSharedHeader(payload, "Surprise");
+        dom.templateMount.appendChild(payload.t === "bday" ? renderBirthday(payload, {autoConfetti:true}) : renderProposal(payload));
+      }
+
+      function renderPreview(){
+        if (state.mode !== "creator") return;
+        clearMount();
+        setPrimaryColor(state.creator.theme);
+
+        const p = buildPayload();
+        const previewPayload = {
+          v: 1,
+          t: p.t,
+          to: p.to || "Friend",
+          from: p.from || "You",
+          msg: p.msg || "Write a message in Creator mode to preview it here.",
+          theme: p.theme,
+          photo: p.photo || undefined
+        };
+
+        dom.badgeText.textContent = previewPayload.t === "bday" ? "Birthday" : "Proposal";
+        renderSharedHeader(previewPayload, "Preview");
+        dom.templateMount.appendChild(previewPayload.t === "bday" ? renderBirthday(previewPayload) : renderProposal(previewPayload));
+      }
+
+      function setMode(mode){
+        state.mode = mode;
+        dom.modeText.textContent = (mode === "recipient") ? "Recipient mode" : "Creator mode";
+        dom.rightPanelTitle.textContent = (mode === "recipient") ? "Surprise" : "Live preview";
+        dom.rightPanelSubtle.textContent = (mode === "recipient") ? "Open and enjoy" : "Looks like the recipient will see";
+        dom.creatorCard.style.display = (mode === "recipient") ? "none" : "";
+        dom.footerModeHint.textContent = (mode === "recipient") ? "This is a shared link view. Use Reset to return." : "Tip: Publish to generate a shareable link.";
+        dom.clearHashLink.textContent = (mode === "recipient") ? "Back to Creator" : "Reset";
+      }
+
+      function onRouteChanged(){
+        const s = getHashS();
+        if (!s){
+          setMode("creator");
+          dom.linkBar.hidden = true;
+          showCreatorError("");
+          dom.stageHeading.textContent = "Preview";
+          dom.stageSubheading.textContent = "Fill the form to see the surprise update instantly.";
+          renderPreview();
+          return;
+        }
+
+        setMode("recipient");
+        dom.linkBar.hidden = true;
+        showCreatorError("");
+
+        try{
+          const payload = decodePayload(s);
+          const err = validatePayload(payload);
+          if (err){
+            clearMount();
+            dom.templateMount.appendChild(renderError(err));
+            return;
+          }
+          renderRecipient(payload);
+        } catch(e){
+          clearMount();
+          dom.templateMount.appendChild(renderError("This surprise link looks malformed."));
+        }
+      }
+
+      function setTemplate(t){
+        state.creator.template = t;
+        const isB = t === "bday";
+        dom.templateBirthday.dataset.selected = String(isB);
+        dom.templateProposal.dataset.selected = String(!isB);
+        dom.templateBirthday.setAttribute("aria-selected", String(isB));
+        dom.templateProposal.setAttribute("aria-selected", String(!isB));
+        dom.badgeText.textContent = isB ? "Birthday" : "Proposal";
+        renderPreview();
+      }
+
+      dom.templateBirthday.addEventListener("click", ()=>setTemplate("bday"));
+      dom.templateProposal.addEventListener("click", ()=>setTemplate("prop"));
+
+      dom.toNameInput.addEventListener("input", ()=>{ state.creator.to = dom.toNameInput.value; renderPreview(); });
+      dom.fromNameInput.addEventListener("input", ()=>{ state.creator.from = dom.fromNameInput.value; renderPreview(); });
+      dom.messageInput.addEventListener("input", ()=>{ state.creator.msg = dom.messageInput.value; renderPreview(); });
+
+      dom.themeColorInput.addEventListener("input", ()=>{ setPrimaryColor(dom.themeColorInput.value); renderPreview(); });
+      dom.themeColorText.addEventListener("input", ()=>{
+        const n = normalizeHex(dom.themeColorText.value);
+        if (n){ setPrimaryColor(n); renderPreview(); }
+      });
+
+      dom.presetChips.addEventListener("click", (e)=>{
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        const c = chip.getAttribute("data-color");
+        if (c){ setPrimaryColor(c); renderPreview(); }
+      });
+      dom.presetChips.addEventListener("keydown", (e)=>{
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        e.preventDefault();
+        const c = chip.getAttribute("data-color");
+        if (c){ setPrimaryColor(c); renderPreview(); }
+      });
+
+      dom.photoInput.addEventListener("change", ()=>{
+        const file = dom.photoInput.files && dom.photoInput.files[0] ? dom.photoInput.files[0] : null;
+        if (!file){ state.creator.photo = null; renderPreview(); return; }
+        if (!file.type.startsWith("image/")){ showToast("Please choose an image file."); dom.photoInput.value=""; state.creator.photo=null; renderPreview(); return; }
+        const reader = new FileReader();
+        reader.onload = ()=>{ state.creator.photo = String(reader.result || ""); showToast("Photo added."); renderPreview(); };
+        reader.onerror = ()=> showToast("Could not read photo.");
+        reader.readAsDataURL(file);
+      });
+
+      dom.publishButton.addEventListener("click", ()=>{
+        showCreatorError("");
+        const payload = buildPayload();
+        const err = validatePayload(payload);
+        if (err){ showCreatorError("Fix this before publishing: " + err); return; }
+
+        let encoded = "";
+        try { encoded = encodePayload(payload); }
+        catch(e){ showCreatorError("Could not encode your surprise. Try removing the photo or shortening the message."); return; }
+
+        const shareUrl = location.origin + location.pathname + "#s=" + encoded;
+        dom.linkBox.textContent = shareUrl;
+        dom.linkBar.hidden = false;
+        showToast("Link generated.");
+      });
+
+      dom.copyLinkButton.addEventListener("click", async ()=>{
+        const text = dom.linkBox.textContent || "";
+        if (!text) return;
+        try{
+          await copyToClipboard(text);
+          showToast("Copied.");
+        } catch(e){
+          showToast("Copy failed. Long-press to copy.");
+        }
+      });
+
+      dom.openPreviewButton.addEventListener("click", ()=>{
+        const text = dom.linkBox.textContent || "";
+        if
